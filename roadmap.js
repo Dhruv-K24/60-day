@@ -309,9 +309,23 @@
   const intro = $("#scr-intro"), hero = $("#scr-hero"), habits = $("#scr-rules");
   const heroD = makeDissolver(hero, 1234);
   let introStatic = false;
+  // Shrink a pinned section's content (CSS zoom via --fit) so it always fits the window height,
+  // instead of giving up on the effect on shorter laptop screens or zoomed-in browsers.
+  function fitToWindow(el) {
+    el.style.setProperty("--fit", 1);
+    const kids = [...el.children]; if (!kids.length) return 1;
+    const first = kids[0], last = kids[kids.length - 1], cs = getComputedStyle(el);
+    const need = last.offsetTop + last.offsetHeight - first.offsetTop + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const fit = Math.min(1, (window.innerHeight - 8) / Math.max(1, need));
+    el.style.setProperty("--fit", fit.toFixed(3));
+    return fit;
+  }
   function layoutIntro() {
-    introStatic = reduceMotion || window.innerWidth < 700 || hero.scrollHeight > window.innerHeight + 2 || habits.scrollHeight > window.innerHeight + 2;
+    intro.classList.remove("is-static");
+    const fit = Math.min(fitToWindow(hero), fitToWindow(habits));
+    introStatic = reduceMotion || window.innerWidth < 700 || fit < 0.6;   // phones / very short windows: plain stacked sections
     intro.classList.toggle("is-static", introStatic);
+    if (introStatic) { hero.style.removeProperty("--fit"); habits.style.removeProperty("--fit"); }
     heroD.layout();
   }
   function introTarget() {
@@ -419,20 +433,27 @@
 
   // ---- loop: lerp each scene toward its scroll position for smooth, weighty motion ----
   const scenes = [
-    { target: introTarget, render: renderIntro, k: 0.14, v: 0 },
-    { target: turnTarget, render: renderTurn, k: 0.12, v: 0 },
-    { target: mTarget, render: renderM, k: 0.14, v: 0 },
+    { target: introTarget, render: renderIntro, tau: 110, v: 0 },
+    { target: turnTarget, render: renderTurn, tau: 130, v: 0 },
+    { target: mTarget, render: renderM, tau: 110, v: 0 },
   ];
-  let looping = false;
-  function tick() {
+  // Smoothing is time-based (same feel at 30, 60 or 144 fps) and never trails the scroll by more than MAX_LAG,
+  // so a fast scroll can't leave half a dissolved section on screen after it unpins.
+  const MAX_LAG = 0.12;
+  let looping = false, lastT = 0;
+  function tick(now) {
+    const dt = Math.min(100, lastT ? now - lastT : 16.7); lastT = now;
     let moving = false;
-    for (const sc of scenes) {
-      const t = sc.target();
-      sc.v += (t - sc.v) * sc.k;
+    // read every scroll position first, then write styles: mixing the two forces extra layout work each frame
+    const targets = scenes.map((sc) => sc.target());
+    scenes.forEach((sc, i) => {
+      const t = targets[i];
+      sc.v += (t - sc.v) * (1 - Math.exp(-dt / sc.tau));
+      sc.v = Math.max(t - MAX_LAG, Math.min(t + MAX_LAG, sc.v));
       if (Math.abs(t - sc.v) < 0.0005) sc.v = t; else moving = true;
-      sc.render(sc.v);
-    }
-    if (moving) requestAnimationFrame(tick); else looping = false;
+    });
+    scenes.forEach((sc) => sc.render(sc.v));
+    if (moving) requestAnimationFrame(tick); else { looping = false; lastT = 0; }
   }
   const kick = () => { if (!looping) { looping = true; requestAnimationFrame(tick); } };
   function layoutScenes() {
@@ -553,7 +574,7 @@
     day = Math.max(1, Math.min(60, day));
     const ph = phaseOf(day);
     pillDay.textContent = `Day ${day}`; pillPhase.textContent = ph.name;
-    pill.style.setProperty("--pc", ph.c); pillBar.style.width = (day / 60) * 100 + "%";
+    pill.style.setProperty("--pp", ((day / 60) * 100).toFixed(2) + "%");
     pill.classList.toggle("is-on", box.top < window.innerHeight * 0.5 && box.bottom > window.innerHeight * 0.7);
   }
   window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });

@@ -219,9 +219,11 @@ body:has(> .scr) { margin: 0; background: #f8fafc; }
 .scr-daypill { position: fixed; left: 50%; bottom: 20px; translate: -50% 120px; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; background: #0f172aee; color: #fff; box-shadow: var(--sh-lg); font-size: .9rem; transition: translate .4s var(--ease); backdrop-filter: blur(6px); }
 .scr-daypill.is-on { translate: -50% 0; }
 .scr-daypill b { color: #fff; font-family: var(--f-mono); min-width: 52px; }
-.scr-daypill__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--pc, var(--learn)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--pc, var(--learn)) 35%, transparent); }
 .scr-daypill__bar { width: 90px; height: 6px; border-radius: 3px; background: #ffffff26; overflow: hidden; }
-.scr-daypill__bar i { display: block; height: 100%; width: 0; background: var(--pc, var(--learn)); border-radius: 3px; }
+/* the bar is the whole 60 days as one smooth gradient (Learn → Practice → Revise → Calm); progress just reveals more of it */
+.scr-daypill__bar i { display: block; height: 100%; width: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, var(--learn) 0%, var(--learn) 27%, var(--practice) 40%, var(--practice) 60%, var(--revise) 73%, var(--revise) 87%, var(--calm) 96%, var(--calm) 100%);
+  clip-path: inset(0 calc(100% - var(--pp, 0%)) 0 0 round 3px); transition: clip-path .35s var(--ease); }
 
 /* =================== RESPONSIVE =================== */
 @media (max-width: 900px) {
@@ -419,3 +421,6 @@ body:has(> .scr) { margin: 0; background: #f8fafc; }
   .scr .is-open > .scr-more__btn { font-size: .82rem; }
 }
 @media print { .scr-more { display: block !important; } .scr .scr-more__btn { display: none !important; } }
+
+/* pinned intro: content scales down to fit short windows (set by fitToWindow in roadmap.js) */
+.scr-intro:not(.is-static) .scr-hero > *, .scr-intro:not(.is-static) .scr-intro__under > * { zoom: var(--fit, 1); }
