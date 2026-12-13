@@ -374,7 +374,7 @@
   const RUN2 = () => window.innerHeight * 1.4;   // same runway as the intro
   let sheetTop = 0, turnStatic = false;
   function layoutTurn() {
-    turnStatic = reduceMotion || window.innerWidth < 700;   // phones: timetable and roadmap just scroll
+    turnStatic = reduceMotion;
     turn.classList.toggle("is-static", turnStatic); roadwrap.classList.toggle("is-static", turnStatic);
     if (turnStatic) { road.style.removeProperty("--d"); sheet.style.clipPath = ""; return; }
     const sh = sheet.offsetHeight, vh = window.innerHeight, run = RUN2();
