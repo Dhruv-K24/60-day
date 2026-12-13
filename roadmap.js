@@ -334,10 +334,10 @@
     return clamp01(-rect.top / Math.max(1, intro.offsetHeight - window.innerHeight));
   }
   function renderIntro(p) {
-    if (introStatic) {   // small screens: hero just crumbles as it scrolls off
+    if (introStatic) {   // small screens: plain scroll, no dissolve
       const dd = clamp01((p - 0.15) / 0.85);
-      hero.style.setProperty("--d", dd.toFixed(3)); habits.style.setProperty("--d", 1);
-      heroD.render(dd);
+      hero.style.setProperty("--d", 0); habits.style.setProperty("--d", 1);
+      heroD.render(0);   // phones: no pixel effect, sections just scroll
       if (habits.getBoundingClientRect().top < window.innerHeight * 0.6) countHabits();   // count once the habits are on screen (or already passed)
       return;
     }
@@ -374,7 +374,7 @@
   const RUN2 = () => window.innerHeight * 1.4;   // same runway as the intro
   let sheetTop = 0, turnStatic = false;
   function layoutTurn() {
-    turnStatic = reduceMotion;
+    turnStatic = reduceMotion || window.innerWidth < 700;   // phones: timetable and roadmap just scroll
     turn.classList.toggle("is-static", turnStatic); roadwrap.classList.toggle("is-static", turnStatic);
     if (turnStatic) { road.style.removeProperty("--d"); sheet.style.clipPath = ""; return; }
     const sh = sheet.offsetHeight, vh = window.innerHeight, run = RUN2();
